@@ -1,39 +1,45 @@
-# Système de fichiers distribué (prototype)
+# Système de fichiers distribué (DFS)
+
+Chaque fichier est copié sur 3 nœuds sur 4 : si un nœud tombe, le fichier reste accessible et la copie est recréée.
+
+## À lire
+- **[documentation/phase_projet.md](documentation/phase_projet.md)** : notre plan de travail global. On y choisit sa prochaine tâche.
+- [documentation/architecture/phase1.md](documentation/architecture/phase1.md) : l'architecture.
+- [documentation/livre/presentation.md](documentation/livre/presentation.md) : le livre de référence.
+
+## Le code
+| Fichier | Rôle |
+|---|---|
+| `backend/meta.py` | Serveur central : comptes, fichiers, partage, versions, réparation |
+| `backend/node.py` | Nœud de stockage des données |
+| `web/src/` | Interface React : une page par fichier (`Login`, `Files`, `Activity`, `Admin`…), appels serveur dans `api.js` |
+| `web/nginx.conf` | HTTPS et sécurité |
+| `tests/` | Tests (`distributed/run_local.py` sans Docker) |
+| `docker-compose.yml` | Lance les 6 conteneurs |
 
 ## Lancer
-Prérequis : Docker Desktop (ou Docker Engine + Compose), démarré, et Internet pour la première construction.
+```powershell
+copy .env.example .env      # remplir ADMIN_PASSWORD, NODE_KEY, JWT_SECRET
+docker compose up -d --build
+```
+Clé : `python -c "import secrets; print(secrets.token_hex(32))"`. Site : https://localhost:8443 (accepter le certificat).
+Ne jamais envoyer `.env` sur GitHub.
 
-    cp .env.example .env    # puis remplir ADMIN_PASSWORD (8 caractères min.), NODE_KEY (16 min.) et JWT_SECRET (facultatif)
+## Travailler en groupe
+On ne touche jamais directement à `main` ni à `develop`.
 
-Générer une clé : `python -c "import secrets; print(secrets.token_hex(32))"` (une pour NODE_KEY, une autre pour JWT_SECRET).
-Sans JWT_SECRET, chaque redémarrage du serveur central déconnecte tout le monde. Puis :
-
-    docker compose up --build
-
-Compte administrateur : admin.
-
-Ouvrir https://localhost:8443 (accepter le certificat auto-signé), attendre que les 4 nœuds soient en ligne, créer un compte.
-Arrêter : `docker compose down` (ajouter `-v` pour effacer les données).
+```powershell
+git checkout develop
+git pull
+git checkout -b feature/ma-tache        # ou fix/..., docs/...
+# ... travailler ...
+git add .
+git commit -m "Ce que ça fait"
+git push -u origin feature/ma-tache
+```
+Sur GitHub, ouvre une **Pull Request vers `develop`** (pas `main`). Le responsable la vérifie et la fusionne.
+`develop` est fusionné dans `main` à chaque version stable.
 
 ## Démonstrations
-- Panne : `docker compose stop node1`. Après environ 15 s il passe hors ligne, le fichier reste téléchargeable et les copies sont recréées.
-- Retour : `docker compose start node1`.
-- Corruption : `docker compose exec node2 sh -c 'for f in /data/*; do echo x >> $f; done'`, puis bouton « Vérifier » (si node2 détient une copie).
-- Permissions : créer un second compte et partager un fichier.
-- Tests : `pip install pytest httpx` puis `pytest tests`.
-
-## Architecture
-React + Nginx (HTTPS) -> serveur de métadonnées FastAPI + SQLite -> 4 nœuds FastAPI. R = 3, W = 2.
-
-## Limites (à dire au jury)
-- Les données passent par le serveur central (l'étape 1 proposait un transfert direct).
-- HTTP non chiffré à l'intérieur du réseau Docker ; TLS seulement entre navigateur et Nginx.
-- Une seule clé interne (NODE_KEY) partagée par tous les nœuds.
-- Fichiers chargés en mémoire, serveur central unique, pas de quotas.
-- Le serveur interroge les nœuds (au lieu de signaux envoyés par les nœuds).
-
-## Test distribué sans Docker
-    pip install fastapi uvicorn httpx argon2-cffi PyJWT python-multipart
-    python tests/distributed/run_local.py
-
-Architecture cible et écarts : documentation/architecture/phase1.md
+- Panne : `docker compose stop node1`, puis `docker compose start node1`.
+- Corruption : `docker compose exec node2 sh -c 'for f in /data/*; do echo x >> $f; done'`, puis « Vérifier ».
