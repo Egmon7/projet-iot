@@ -1,0 +1,36 @@
+# Secrets : ne jamais publier (seul le modele .env.example est suivi)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Donnees locales (base SQLite, copies des noeuds)
+*.db
+*.db-journal
+*.sqlite3
+data/
+
+# Site web (React / Vite)
+node_modules/
+dist/
+*.log
+npm-debug.log*
+
+# Editeurs et systeme
+.vscode/
+.idea/
+.cursor/
+*.swp
+.DS_Store
+Thumbs.db

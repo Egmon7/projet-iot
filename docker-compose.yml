@@ -1,0 +1,25 @@
+x-node: &node
+  build: ./backend
+  command: uvicorn node:app --host 0.0.0.0 --port 9000
+  environment: {NODE_KEY: "${NODE_KEY:?definissez NODE_KEY dans le fichier .env}"}
+  restart: unless-stopped
+services:
+  meta:
+    build: ./backend
+    command: uvicorn meta:app --host 0.0.0.0 --port 8000
+    environment:
+      NODE_KEY: "${NODE_KEY:?definissez NODE_KEY dans le fichier .env}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?definissez ADMIN_PASSWORD dans le fichier .env}"
+      JWT_SECRET: "${JWT_SECRET:-}"
+    volumes: [meta:/data]
+    restart: unless-stopped
+  node1: {<<: *node, volumes: [n1:/data]}
+  node2: {<<: *node, volumes: [n2:/data]}
+  node3: {<<: *node, volumes: [n3:/data]}
+  node4: {<<: *node, volumes: [n4:/data]}
+  web:
+    build: ./web
+    ports: ["127.0.0.1:8443:443"]
+    depends_on: [meta]
+    restart: unless-stopped
+volumes: {meta: , n1: , n2: , n3: , n4: }
